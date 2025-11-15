@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator - Flask Backend + Node.js Frontend</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .calculator {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .display {
+            background: #333;
+            color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: right;
+            font-size: 2em;
+            margin-bottom: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .calculate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .calculate-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .operation-info {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .tech-stack {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .calculator-container {
+                padding: 20px;
+            }
+            
+            .input-section {
+                flex-direction: column;
+            }
+            
+            .input-group {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="header">
+            <h1>🧮 Calculator</h1>
+            <p>Flask Backend + Node.js Frontend</p>
+        </div>
+
+        <div id="status" class="status disconnected">
+            🔴 Backend Disconnected
+        </div>
+
+        <div class="calculator">
+            <div class="display" id="display">
+                Enter numbers to calculate
+            </div>
+
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="num1">First Number</label>
+                    <input type="number" id="num1" placeholder="e.g., 10" step="any">
+                </div>
+
+                <div class="input-group">
+                    <label for="operation">Operation</label>
+                    <select id="operation">
+                        <option value="add">+ (Addition)</option>
+                        <option value="subtract">- (Subtraction)</option>
+                        <option value="multiply">× (Multiplication)</option>
+                        <option value="divide">÷ (Division)</option>
+                        <option value="power">^ (Power)</option>
+                        <option value="modulo">% (Modulo)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="num2">Second Number</label>
+                    <input type="number" id="num2" placeholder="e.g., 5" step="any">
+                </div>
+            </div>
+
+            <button class="calculate-btn" id="calculateBtn" onclick="calculate()">
+                Calculate
+            </button>
+
+            <div id="result" class="result">
+                <div id="resultText"></div>
+                <div id="operationInfo" class="operation-info"></div>
+            </div>
+        </div>
+
+        <div class="tech-stack">
+            <strong>Technology Stack:</strong><br>
+            Frontend: Node.js + Express | Backend: Python + Flask<br>
+            Containerized with Docker & Docker Compose
+        </div>
+    </div>
+
+    <script>
+        // Check backend connection on page load
+        checkBackendConnection();
+
+        async function checkBackendConnection() {
+            const statusDiv = document.getElementById('status');
+            try {
+                const response = await fetch('/api/health');
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.className = 'status connected';
+                    statusDiv.innerHTML = `🟢 Backend Connected (${data.service})`;
+                } else {
+                    throw new Error('Health check failed');
+                }
+            } catch (error) {
+                statusDiv.className = 'status disconnected';
+                statusDiv.innerHTML = '🔴 Backend Disconnected';
+            }
+        }
+
+        async function calculate() {
+            const num1 = document.getElementById('num1').value;
+            const num2 = document.getElementById('num2').value;
+            const operation = document.getElementById('operation').value;
+            const calculateBtn = document.getElementById('calculateBtn');
+            const resultDiv = document.getElementById('result');
+            const resultText = document.getElementById('resultText');
+            const operationInfo = document.getElementById('operationInfo');
+            const display = document.getElementById('display');
+
+            // Validate inputs
+            if (!num1 || !num2) {
+                showError('Please enter both numbers');
+                return;
+            }
+
+            // Disable button and show loading
+            calculateBtn.disabled = true;
+            calculateBtn.textContent = 'Calculating...';
+            display.textContent = `${num1} ${getOperationSymbol(operation)} ${num2} = ...`;
+
+            try {
+                const response = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        operation,
+                        num1: parseFloat(num1),
+                        num2: parseFloat(num2)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Success
+                    display.textContent = data.expression;
+                    resultText.textContent = `Result: ${data.result}`;
+                    operationInfo.textContent = `Operation: ${data.expression}`;
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+                } else {
+                    // Error from backend
+                    throw new Error(data.error || 'Calculation failed');
+                }
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                // Re-enable button
+                calculateBtn.disabled = false;
+                calculateBtn.textContent = 'Calculate';
+            }
+        }
+
+        function showError(message) {
+            const resultDiv = document.getElementById('result');
+            const resultText = document.getElementById('resultText');
+            const operationInfo = document.getElementById('operationInfo');
+            const display = document.getElementById('display');
+
+            display.textContent = 'Error';
+            resultText.textContent = `Error: ${message}`;
+            operationInfo.textContent = 'Please check your inputs and try again';
+            resultDiv.className = 'result error';
+            resultDiv.style.display = 'block';
+        }
+
+        function getOperationSymbol(operation) {
+            const symbols = {
+                'add': '+',
+                'subtract': '-',
+                'multiply': '×',
+                'divide': '÷',
+                'power': '^',
+                'modulo': '%'
+            };
+            return symbols[operation] || operation;
+        }
+
+        // Handle Enter key press
+        document.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                calculate();
+            }
+        });
+
+        // Auto-check backend connection every 30 seconds
+        setInterval(checkBackendConnection, 30000);
+    </script>
+</body>
+</html>
